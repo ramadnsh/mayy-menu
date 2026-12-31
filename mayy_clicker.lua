@@ -158,20 +158,42 @@ local function updateCount()
 end
 local function addTarget()
 	local n = #targets + 1
-	local marker = Instance.new("TextButton", gui)
+	local marker = Instance.new("Frame", gui)
 	marker.Size = UDim2.new(0, 46, 0, 46)
 	marker.Position = UDim2.new(0.5, -23 + (n - 1) * 56, 0.5, -23)
 	marker.BackgroundColor3 = PINK
 	marker.BackgroundTransparency = 0.55
-	marker.Text = tostring(n)
-	marker.TextColor3 = Color3.new(1, 1, 1)
-	marker.TextScaled = true
-	marker.Font = Enum.Font.GothamBold
 	marker.BorderSizePixel = 0
-	marker.Active = true
-	marker.Draggable = true
+	marker.Active = false
 	marker.ZIndex = 10
 	addCorner(marker, 23)
+	local num = Instance.new("TextLabel", marker)
+	num.Size = UDim2.new(1, 0, 1, 0)
+	num.BackgroundTransparency = 1
+	num.Text = tostring(n)
+	num.TextColor3 = Color3.new(1, 1, 1)
+	num.TextScaled = true
+	num.Font = Enum.Font.GothamBold
+	num.ZIndex = 11
+	-- geser marker manual (marker tidak menyerap sentuhan klik)
+	local dragging = false
+	local dragOffset = Vector2.zero
+	marker.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			dragging = true
+			dragOffset = Vector2.new(input.Position.X, input.Position.Y) - marker.AbsolutePosition
+		end
+	end)
+	game:GetService("UserInputService").InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement) then
+			marker.Position = UDim2.new(0, input.Position.X - dragOffset.X, 0, input.Position.Y - dragOffset.Y)
+		end
+	end)
+	game:GetService("UserInputService").InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			dragging = false
+		end
+	end)
 	local ring = Instance.new("UIStroke", marker)
 	ring.Color = PINK
 	ring.Thickness = 3
@@ -248,17 +270,10 @@ local function doClick()
 	targetIndex = targetIndex % #targets + 1
 	local marker = targets[targetIndex]
 	local pos = marker.AbsolutePosition + marker.AbsoluteSize / 2
-	local ok = pcall(function()
-		VirtualInputManager:SendTouchEvent(0, 0, pos.X, pos.Y)
-		task.wait()
-		VirtualInputManager:SendTouchEvent(0, 2, pos.X, pos.Y)
-	end)
-	if not ok then
-		pcall(function()
-			VirtualInputManager:SendMouseButtonEvent(pos.X, pos.Y, 0, true, game, 0)
-			VirtualInputManager:SendMouseButtonEvent(pos.X, pos.Y, 0, false, game, 0)
-		end)
-	end
+	local touchId = 692346 + targetIndex
+	pcall(function() VirtualInputManager:SendTouchEvent(touchId, 0, pos.X, pos.Y) end)
+	task.wait(0.05)
+	pcall(function() VirtualInputManager:SendTouchEvent(touchId, 2, pos.X, pos.Y) end)
 	clickCount = clickCount + 1
 	updateCount()
 end
