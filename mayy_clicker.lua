@@ -241,17 +241,46 @@ bubble.MouseButton1Click:Connect(function()
 end)
 
 local targetIndex = 0
+-- klik tanpa menyentuh layar: aktifkan langsung tombol GUI di titik target,
+-- jadi joystick dan jalan tidak terganggu
+local function clickGuiAt(pos)
+	local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if not playerGui then return false end
+	local best, bestZ = nil, -math.huge
+	for _, obj in ipairs(playerGui:GetDescendants()) do
+		if obj:IsA("GuiButton") and obj.Visible and not obj:IsDescendantOf(gui) then
+			local ap, as = obj.AbsolutePosition, obj.AbsoluteSize
+			if pos.X >= ap.X and pos.X <= ap.X + as.X and pos.Y >= ap.Y and pos.Y <= ap.Y + as.Y then
+				if obj.ZIndex >= bestZ then
+					best, bestZ = obj, obj.ZIndex
+				end
+			end
+		end
+	end
+	if not best then return false end
+	local ok = false
+	if firesignal then
+		ok = pcall(function()
+			firesignal(best.MouseButton1Click)
+			firesignal(best.Activated)
+		end)
+	end
+	if not ok then
+		ok = pcall(function() best:Activate() end)
+	end
+	return ok
+end
 local function doClick()
 	if #targets == 0 then return end
 	targetIndex = targetIndex % #targets + 1
 	local marker = targets[targetIndex]
 	local pos = marker.AbsolutePosition + marker.AbsoluteSize / 2
-	local ok = pcall(function()
-		VirtualInputManager:SendMouseButtonEvent(pos.X, pos.Y, 0, true, game, 0)
-		VirtualInputManager:SendMouseButtonEvent(pos.X, pos.Y, 0, false, game, 0)
-	end)
-	if not ok and mouse1click then
-		mouse1click()
+	if not clickGuiAt(pos) then
+		-- cadangan kalau tidak ada tombol GUI di titik itu
+		pcall(function()
+			VirtualInputManager:SendMouseButtonEvent(pos.X, pos.Y, 0, true, game, 0)
+			VirtualInputManager:SendMouseButtonEvent(pos.X, pos.Y, 0, false, game, 0)
+		end)
 	end
 	clickCount = clickCount + 1
 	updateCount()
