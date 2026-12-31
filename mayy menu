@@ -1,0 +1,100 @@
+-- MAYY GUI (menu ramping, toggle switch)
+local Players = game:GetService("Players")
+local CoreGui = game:GetService("CoreGui")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local LocalPlayer = Players.LocalPlayer
+
+if CoreGui:FindFirstChild("MAYY_GUI") then
+	CoreGui.MAYY_GUI:Destroy()
+end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "MAYY_GUI"
+gui.Parent = CoreGui
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+
+local clickSound = Instance.new("Sound", SoundService)
+clickSound.SoundId = "rbxassetid://9118823105"
+clickSound.Volume = 1
+local function playClick() clickSound:Play() end
+
+local function addCorner(obj, r)
+	local c = Instance.new("UICorner", obj)
+	c.CornerRadius = UDim.new(0, r)
+end
+
+local main = Instance.new("Frame", gui)
+main.Size = UDim2.new(0, 240, 0, 300)
+main.Position = UDim2.new(0.5, -120, 0.5, -150)
+main.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+main.BackgroundTransparency = 0.1
+main.BorderSizePixel = 0
+main.Active = true
+main.Draggable = true
+addCorner(main, 12)
+
+local title = Instance.new("TextLabel", main)
+title.Size = UDim2.new(1, -40, 0, 36)
+title.Position = UDim2.new(0, 12, 0, 0)
+title.BackgroundTransparency = 1
+title.Text = "MAYY MENU"
+title.TextColor3 = Color3.new(1, 1, 1)
+title.TextScaled = true
+title.Font = Enum.Font.GothamBold
+title.TextXAlignment = Enum.TextXAlignment.Left
+
+local minimize = Instance.new("TextButton", main)
+minimize.Size = UDim2.new(0, 28, 0, 28)
+minimize.Position = UDim2.new(1, -34, 0, 4)
+minimize.BackgroundTransparency = 1
+minimize.Text = "-"
+minimize.TextColor3 = Color3.new(1, 1, 1)
+minimize.Font = Enum.Font.GothamBold
+minimize.TextScaled = true
+
+local toggled, funcs, rows = {}, {}, {}
+local minimizedState = false
+local names = {"FLY", "SPEEDHACK", "NOCLIP", "INFINITY JUMP", "ATUR TOMBOL JUMP"}
+
+local speedValue = 100
+local flySpeedValue = 50
+
+for i, name in ipairs(names) do
+	local y = 42 + (i - 1) * 42
+	local row = Instance.new("Frame", main)
+	row.Size = UDim2.new(1, -16, 0, 36)
+	row.Position = UDim2.new(0, 8, 0, y)
+	row.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+	row.BorderSizePixel = 0
+	addCorner(row, 8)
+	rows[name] = row
+	toggled[name] = false
+
+	local hasTextbox = (name == "FLY" or name == "SPEEDHACK")
+	local label = Instance.new("TextLabel", row)
+	label.Size = UDim2.new(0, hasTextbox and 92 or 150, 1, 0)
+	label.Position = UDim2.new(0, 10, 0, 0)
+	label.BackgroundTransparency = 1
+	label.Text = name
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.TextScaled = true
+	label.Font = Enum.Font.GothamBold
+	label.TextXAlignment = Enum.TextXAlignment.Left
+
+	if hasTextbox then
+		local textbox = Instance.new("TextBox", row)
+		textbox.Size = UDim2.new(0, 52, 0, 26)
+		textbox.Position = UDim2.new(0, 104, 0.5, -13)
+		textbox.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+		textbox.Text = tostring(name == "FLY" and flySpeedValue or speedValue)
+		textbox.TextColor3 = Color3.new(1, 1, 1)
+		textbox.TextScaled = true
+		textbox.Font = Enum.Font.GothamBold
+		textbox.PlaceholderText = name == "FLY" and "Fly" or "Speed"
+		textbox.BorderSizePixel = 0
+		addCorner(textbox, 6)
+		textbox.FocusLost:Connect(function()
+			local val = tonumber(textbox.Text)
